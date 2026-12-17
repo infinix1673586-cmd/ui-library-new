@@ -1224,7 +1224,6 @@ local function Attach(obj, container, win, page)
     for _, name in ipairs(Methods) do
         local fn = function(_, cfg) return E[name](container, cfg, win) end
         obj["Create" .. name] = fn
-        obj[name] = fn
     end
     local cols = function(_, cfg) return E.Columns(container, cfg, win, page) end
     obj.CreateColumns = cols
@@ -1913,22 +1912,13 @@ function Lib:CreateWindow(cfg)
         }, Page)
         New("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, Page)
 
-        Tab.Button, Tab.Page, Tab.Accent, Tab.Icon = Btn, Page, Accent, TabIcon
-
-        local function SetIconColor(t, color)
-            if not t.Icon then return end
-            if t.Icon:IsA("ImageLabel") then
-                if t.Icon.ImageColor3 ~= Color3.new(1, 1, 1) or t == Tab then Tw(t.Icon, 0.15, { ImageColor3 = color }) end
-            else
-                Tw(t.Icon, 0.15, { TextColor3 = color })
-            end
-        end
+        Tab.TabButton, Tab.Page, Tab.Accent, Tab.TabIcon = Btn, Page, Accent, TabIcon
 
         function Tab:Select()
             for _, o in ipairs(Window.Tabs) do
-                Tw(o.Button, 0.15, { BackgroundTransparency = 1, TextColor3 = T.SubText })
+                Tw(o.TabButton, 0.15, { BackgroundTransparency = 1, TextColor3 = T.SubText })
                 Tw(o.Accent, 0.15, { BackgroundTransparency = 1 })
-                if o.Icon and o ~= Tab and o.Icon:IsA("TextLabel") then Tw(o.Icon, 0.15, { TextColor3 = T.SubText }) end
+                if o.TabIcon and o ~= Tab and o.TabIcon:IsA("TextLabel") then Tw(o.TabIcon, 0.15, { TextColor3 = T.SubText }) end
                 o.Page.Visible = false
             end
             Tw(Btn, 0.2, { BackgroundTransparency = 0.35, TextColor3 = T.Text })
