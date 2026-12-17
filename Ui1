@@ -51,7 +51,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local Lib = {}
 Lib.Name = "CRIMSON UI"
-Lib.Version = "1.0.0"
+Lib.Version = "1.0.1"
 
 --=========================================================
 -- THEME (แก้ได้ด้วย Lib:SetTheme({ Primary = Color3... }) ก่อน CreateWindow)
@@ -1220,12 +1220,35 @@ local Methods = {
     "Dropdown", "MultiDropdown", "Keybind", "ColorPicker",
 }
 
+local Dummy
+Dummy = setmetatable({}, {
+    __index = function() return Dummy end,
+    __call = function() return Dummy end,
+})
+
+local function Safe(label, win, fn)
+    return function(_, cfg)
+        local ok, res = pcall(fn, cfg)
+        if ok then return res end
+        warn("[CRIMSON] " .. label .. " error: " .. tostring(res))
+        if win and win.Notify then
+            pcall(function()
+                win:Notify({ Title = "Error: " .. label, Content = tostring(res), Type = "error", Duration = 6 })
+            end)
+        end
+        return Dummy
+    end
+end
+
 local function Attach(obj, container, win, page)
     for _, name in ipairs(Methods) do
-        local fn = function(_, cfg) return E[name](container, cfg, win) end
-        obj["Create" .. name] = fn
+        obj["Create" .. name] = Safe("Create" .. name, win, function(cfg)
+            return E[name](container, cfg, win)
+        end)
     end
-    local cols = function(_, cfg) return E.Columns(container, cfg, win, page) end
+    local cols = Safe("CreateColumns", win, function(cfg)
+        return E.Columns(container, cfg, win, page)
+    end)
     obj.CreateColumns = cols
     obj.CreateTwoColumns = cols
     obj.Columns = cols
@@ -1931,14 +1954,18 @@ function Lib:CreateWindow(cfg)
         end
 
         Btn.Activated:Connect(function()
-            Ripple(Btn)
-            Tab:Select()
+            pcall(Ripple, Btn)
+            local ok, err = pcall(function() Tab:Select() end)
+            if not ok then warn("[CRIMSON] Tab:Select error: " .. tostring(err)) end
         end)
 
         Attach(Tab, Page, Window, Page)
 
         table.insert(Window.Tabs, Tab)
-        if #Window.Tabs == 1 then Tab:Select() end
+        if #Window.Tabs == 1 then
+            local ok, err = pcall(function() Tab:Select() end)
+            if not ok then warn("[CRIMSON] Tab:Select error: " .. tostring(err)) end
+        end
 
         return Tab
     end
